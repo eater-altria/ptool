@@ -76,6 +76,9 @@ cookie = 'cookie_here'
 # 方法2(模仿浏览器)：使用 "Authorization" header。浏览器登陆后 console 执行: localStorage.getItem("auth")
 [[sites]]
 type = 'mteam'
+#brushStopRatio = 2.0
+#brushResumeRatio = 1.5
+#brushPauseOnStop = true
 httpHeaders = [['x-api-key', 'xxxxx-xxxx-xxx']]
 #httpHeaders = [['Authorization', 'xxxxxxxxxxxxxxxxxx']]
 

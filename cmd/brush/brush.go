@@ -63,6 +63,7 @@ func brush(cmd *cobra.Command, args []string) (err error) {
 		rand.Shuffle(len(sitenames), func(i, j int) { sitenames[i], sitenames[j] = sitenames[j], sitenames[i] })
 	}
 	sitenames = util.UniqueSlice(sitenames)
+	ratioSkipped := 0
 	cntSuccessSite := int64(0)
 	cntSkipSite := int64(0)
 	cntAddTorrents := int64(0)
@@ -82,6 +83,15 @@ func brush(cmd *cobra.Command, args []string) (err error) {
 			continue
 		}
 		log.Printf("Brush client %s site %s", clientInstance.GetName(), sitename)
+		skipRound, ratioErr := checkAccountRatio(clientInstance, siteInstance, config.ConfigDir, dryRun)
+		if ratioErr != nil {
+			return fmt.Errorf("brush %s: %w", sitename, ratioErr)
+		}
+		if skipRound {
+			cntSkipSite++
+			ratioSkipped++
+			continue
+		}
 		status, err := clientInstance.GetStatus()
 		if err != nil {
 			log.Printf("Failed to get client %s status: %v", clientInstance.GetName(), err)
@@ -113,6 +123,18 @@ func brush(cmd *cobra.Command, args []string) (err error) {
 			log.Printf("Failed to get client %s torrents: %v ", clientInstance.GetName(), err)
 			continue
 		}
+		// A different site must not clean up torrents protected by its ratio policy.
+		clientTorrents = util.Filter(clientTorrents, func(t *client.Torrent) bool {
+			owner := t.GetSiteFromTag()
+			if siteInstance.GetSiteConfig().BrushStopRatio > 0 && owner == sitename && (t.State == "completed" || t.State == "paused") {
+				return false
+			}
+			if owner == "" || owner == sitename {
+				return true
+			}
+			cfg := config.GetSiteConfig(owner)
+			return cfg == nil || cfg.BrushStopRatio == 0
+		})
 		brushSiteOption := strategy.GetBrushSiteOptions(siteInstance, util.Now())
 		brushMaxTorrents := clientInstance.GetClientConfig().BrushMaxTorrents
 		if siteInstance.GetSiteConfig().BrushAllowAddTorrentsPercent != 0 {
@@ -327,7 +349,7 @@ func brush(cmd *cobra.Command, args []string) (err error) {
 
 	fmt.Printf("Finish brushing %d sites: successSites=%d, skipSites=%d; Added / Deleted torrents: %d / %d\n",
 		len(sitenames), cntSuccessSite, cntSkipSite, cntAddTorrents, cntDeleteTorrents)
-	if cntSuccessSite == 0 {
+	if cntSuccessSite == 0 && ratioSkipped != len(sitenames) {
 		return fmt.Errorf("no sites successed")
 	}
 	return nil

@@ -163,6 +163,9 @@ type SiteConfigStruct struct {
 	TorrentUploadSpeedLimit        string     `yaml:"torrentUploadSpeedLimit"`
 	GlobalHnR                      bool       `yaml:"globalHnR"`
 	Timezone                       string     `yaml:"timezone"`
+	BrushStopRatio                 float64    `yaml:"brushStopRatio"`
+	BrushResumeRatio               float64    `yaml:"brushResumeRatio"`
+	BrushPauseOnStop               bool       `yaml:"brushPauseOnStop"`
 	BrushTorrentMinSizeLimit       string     `yaml:"brushTorrentMinSizeLimit"`
 	BrushTorrentMaxSizeLimit       string     `yaml:"brushTorrentMaxSizeLimit"`
 	BrushAllowNoneFree             bool       `yaml:"brushAllowNoneFree"`

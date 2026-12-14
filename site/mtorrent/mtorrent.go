@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	neturl "net/url"
+	"strconv"
 	"strings"
 
 	"github.com/Noooste/azuretls-client"
@@ -164,15 +165,21 @@ func (m *Site) GetStatus() (*site.Status, error) {
 	var resp ProfileResponse
 	if err := m.do(APIPath_Profile, nil, nil, &resp); err != nil {
 		return nil, err
-	} else {
-		return &site.Status{
-			UserName:            resp.Data.UserName,
-			UserDownloaded:      resp.Data.MemberCount.Downloaded.Value(),
-			UserUploaded:        resp.Data.MemberCount.Uploaded.Value(),
-			TorrentsSeedingCnt:  0,
-			TorrentsLeechingCnt: 0,
-		}, nil
 	}
+	return profileStatus(resp.Data)
+}
+
+func profileStatus(profile Profile) (*site.Status, error) {
+	counts := profile.MemberCount
+	up, err := strconv.ParseInt(string(counts.Uploaded), 10, 64)
+	if err != nil || up < 0 {
+		return nil, fmt.Errorf("invalid M-Team uploaded bytes")
+	}
+	down, err := strconv.ParseInt(string(counts.Downloaded), 10, 64)
+	if err != nil || down < 0 {
+		return nil, fmt.Errorf("invalid M-Team downloaded bytes")
+	}
+	return &site.Status{UserName: profile.UserName, UserUploaded: up, UserDownloaded: down}, nil
 }
 
 func (m *Site) PurgeCache() {

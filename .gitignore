@@ -20,6 +20,7 @@ ptool.toml
 ptool.yaml
 ptool.lock
 ptool-global.lock
+brush-ratio-*.json
 ptool_history
 ptool_stats.txt
 iyuu.db
